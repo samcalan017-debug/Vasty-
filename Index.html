@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animación de Árbol Final</title>
+    <style>
+        body {
+            background-color: #f0f8ff; /* Color de fondo (cielo) */
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden; /* Oculta lo que se sale de la pantalla */
+        }
+
+        /* El escenario principal para la animación */
+        .scene {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            background: linear-gradient(to bottom, #87CEEB, #f0f8ff 70%); /* Cielo */
+            border: 2px solid #333;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        /* El suelo */
+        .ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 60px; /* 10% de la altura de 600px */
+            background: #8B4513; /* Marrón tierra */
+        }
+
+        /* 1. La semilla */
+        .seed {
+            position: absolute;
+            width: 12px;
+            height: 18px;
+            background: #654321;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            left: 50%;
+            top: -30px;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        /* Animación de la semilla cayendo */
+        @keyframes fallSeed {
+            0% { top: -30px; }
+            100% { top: 530px; }
+        }
+        .seed.falling {
+            animation: fallSeed 2s ease-in forwards;
+        }
+
+        /* 2. La lluvia */
+        .rain-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+        }
+        .rain-container.raining {
+            display: block;
+        }
+        .rain-drop {
+            position: absolute;
+            width: 2px;
+            height: 15px;
+            background: #B0E0E6;
+            animation: rainFall 1s linear infinite;
+            opacity: 0;
+        }
+        
+        /* Animación de las gotas de lluvia */
+        @keyframes rainFall {
+            0% { transform: translateY(-30px); opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(600px); opacity: 0; }
+        }
+
+        /* 3. El árbol (Contenedor) */
+        .tree {
+            position: absolute;
+            bottom: 60px;
+            left: 50%;
+            width: 300px;
+            height: 400px;
+            transform: translateX(-50%) scale(0.01);
+            transform-origin: bottom center;
+            opacity: 0;
+            transition: transform 5s ease-out, opacity 4s ease-out;
+            z-index: 5;
+        }
+        .tree.growing {
+            transform: translateX(-50%) scale(1);
+            opacity: 1;
+        }
+
+        /* Tronco del árbol (CORREGIDO) */
+        .trunk {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 300px;
+            
+            /* z-index 1: Estará debajo de las hojas (z-index 2) */
+            z-index: 1; 
+            
+            background: linear-gradient(90deg, #5D4037 0%, #8D6E63 50%, #5D4037 100%);
+            border-radius: 10px 10px 0 0;
+        }
+
+        /* Hojas (copa del árbol) (CORREGIDO) */
+        .leaves {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 300px;
+            
+            background: #2E7D32;
+            border-radius: 50%;
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.3);
+            
+            /* z-index 2: Estará encima del tronco (z-index 1) */
+            z-index: 2; 
+        }
+        .leaves::before, .leaves::after {
+            content: '';
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            background: #388E3C;
+            border-radius: 50%;
+            top: -50px;
+            left: -80px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.2);
+        }
+        .leaves::after {
+            top: -30px;
+            left: 100px;
+            width: 220px;
+            height: 220px;
+            background: #1B5E20;
+        }
+
+        /* 4. La manzana */
+        .apple {
+            position: absolute;
+            top: 150px;
+            left: 200px;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle at 30% 30%, #FF6B6B, #C41E3A);
+            border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+            opacity: 0;
+            z-index: 6;
+            transition: opacity 2s ease-in;
+        }
+        .apple.visible {
+            opacity: 1;
+        }
+        /* Animación de la manzana cayendo */
+        @keyframes fallApple {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(0, 360px); }
+        }
+        .apple.falling {
+            animation: fallApple 1.5s cubic-bezier(0.6, -0.28, 0.735, 0.045) forwards;
+        }
+
+        /* 5. El mensaje (Aparece de pequeño a grande) */
+        .message {
+            position: absolute;
+            top: 510px;
+            left: 50%;
+            
+            transform: translateX(-50%) scale(0.1); 
+            transform-origin: center center; 
+            opacity: 0;
+            
+            padding: 10px 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            font-size: 1.2rem;
+            color: #333;
+            text-align: center;
+            white-space: nowrap;
+            z-index: 12;
+            
+            transition: transform 1s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.5s;
+        }
+        .message.show {
+            opacity: 1;
+            transform: translateX(-50%) scale(1); 
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="scene">
+        
+        <div class="seed" id="seed"></div>
+
+        <div class="rain-container" id="rain-container">
+            </div>
+
+        <div class="tree" id="tree">
+            <div class="trunk"></div>
+            <div class="leaves"></div>
+        </div>
+
+        <div class="apple" id="apple"></div>
+
+        <div class="message" id="message">
+            Eres la mejor amiga que yo pudiera pedir ❤️‍🩹
+        </div>
+
+        <div class="ground"></div>
+
+    </div>
+
+    <script>
+        // Obtenemos todos los elementos que vamos a animar
+        const seed = document.getElementById('seed');
+        const rainContainer = document.getElementById('rain-container');
+        const tree = document.getElementById('tree');
+        const apple = document.getElementById('apple');
+        const message = document.getElementById('message');
+
+        // --- INICIO DE LA SECUENCIA ---
+
+        // 1. La semilla cae
+        setTimeout(() => {
+            seed.classList.add('falling');
+        }, 500);
+
+        // 2. Cuando la semilla toca el suelo, empieza a llover
+        seed.addEventListener('animationend', () => {
+            seed.style.display = 'none';
+            startRain();
+        });
+
+        function startRain() {
+            rainContainer.classList.add('raining');
+            // Creación de gotas de lluvia
+            for (let i = 0; i < 100; i++) {
+                const drop = document.createElement('div');
+                drop.classList.add('rain-drop');
+                drop.style.left = `${Math.random() * 100}%`;
+                drop.style.animationDelay = `${Math.random() * 4}s`;
+                drop.style.animationDuration = `${0.5 + Math.random() * 0.5}s`;
+                rainContainer.appendChild(drop);
+            }
+
+            // 3. Después de 4 segundos de lluvia, el árbol crece
+            setTimeout(() => {
+                rainContainer.classList.remove('raining');
+                rainContainer.style.transition = 'opacity 1s';
+                rainContainer.style.opacity = '0';
+                growTree();
+            }, 4000);
+        }
+
+        function growTree() {
+            tree.classList.add('growing');
+        }
+
+        // 4. Cuando el árbol termina de crecer, aparece la manzana
+        tree.addEventListener('transitionend', () => {
+            apple.classList.add('visible');
+
+            // 5. Después de 2 segundos, la manzana cae
+            setTimeout(() => {
+                apple.classList.add('falling');
+            }, 2000);
+        });
+
+        // 6. Cuando la manzana toca el suelo, el mensaje aparece
+        apple.addEventListener('animationend', () => {
+            // Hacemos que la manzana se hunda un poco en el suelo
+            apple.style.opacity = '0.5'; 
+            apple.style.transform = 'translate(0, 370px) scale(0.9)'; // Se aplana un poco
+
+            // Mostramos el mensaje con efecto de pequeño a grande
+            message.classList.add('show');
+        });
+
+    </script>
+
+</body>
+  </html>
+    
